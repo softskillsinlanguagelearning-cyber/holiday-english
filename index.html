@@ -649,7 +649,7 @@ const OLD_LESSONS = [
   activities: [
     { id: "learn", type: "learn" },
     { id: "worm", type: "worm", name: "Hladový červík", icon: "🐛",
-      intro: "Řiď červíka a sněz měsíce popořadě: January, February… Dole vidíš česky, který měsíc je na řadě. Pozor na zdi!",
+      intro: "Řiď červíka a sněz měsíce popořadě: January, February… Dole vidíš česky, který měsíc je na řadě. Zdi nevadí: projdeš jimi na druhou stranu. Ale pozor, nesněz špatné slovo!",
       seq: MONTHS },
     { id: "order", type: "order", name: "Poskládej větu", icon: "🧩",
       intro: "Ťukej na slova ve správném pořadí.",
@@ -2201,7 +2201,7 @@ const LEVELS = [
     { id: "balloon", type: "balloonrace", name: "Závod balónů", icon: "🎈", goal: 10, rivalMs: 7000,
       intro: "Závod horkovzdušných balónů! Za každou správnou odpověď o hodinách vyletíš výš. Soupeř stoupá sám, tak pospěš. Pozor: za chybu přiletí orel 🦅. Po třetí chybě ti balón propíchne!" },
     { id: "worm", type: "worm", name: "Červík a desítky", icon: "🐛",
-      intro: "Řiď červíka a sněz čísla popořadě: twenty, thirty, forty… Dole vidíš česky, které číslo je na řadě. Pozor na zdi!",
+      intro: "Řiď červíka a sněz čísla popořadě: twenty, thirty, forty… Dole vidíš česky, které číslo je na řadě. Zdi nevadí: projdeš jimi na druhou stranu. Ale pozor, nesněz špatné slovo!",
       seq: [["twenty", "dvacet"], ["thirty", "třicet"], ["forty", "čtyřicet"], ["fifty", "padesát"], ["sixty", "šedesát"], ["seventy", "sedmdesát"], ["eighty", "osmdesát"], ["ninety", "devadesát"], ["a hundred", "sto"]] },
     { id: "nums100", type: "quiz", name: "Čísla do 100 na čas", icon: "⏱️", gen: "numrange", min: 13, max: 100, timed: 45, target: 12,
       intro: "Poslouchej číslo a ťukni na něj. Pozor: thirteen (13) a thirty (30) zní podobně!" },
@@ -2547,7 +2547,7 @@ const LEVELS = [
       intro: "Poslouchej předpověď počasí a ťukni na správný obrázek.",
       pool: [["☀️", "It's sunny.", "Je slunečno."], ["🌧️", "It's rainy.", "Je deštivo."], ["💨", "It's windy.", "Fouká vítr."], ["☁️", "It's cloudy.", "Je zataženo."], ["🥵", "It's hot.", "Je horko."], ["🥶", "It's cold.", "Je zima."], ["❄️", "snow", "sníh"], ["🌤️", "It's warm.", "Je teplo."]] },
     { id: "worm", type: "worm", name: "Hladový červík", icon: "🐛", seq: MONTHS,
-      intro: "Řiď červíka a sněz měsíce popořadě: January, February… Dole vidíš česky, který měsíc je na řadě. Pozor na zdi!" },
+      intro: "Řiď červíka a sněz měsíce popořadě: January, February… Dole vidíš česky, který měsíc je na řadě. Zdi nevadí: projdeš jimi na druhou stranu. Ale pozor, nesněz špatné slovo!" },
     { id: "dice", type: "dicemonths", name: "Kostky a měsíce", icon: "🎲", count: 10,
       intro: "Kostky ukážou číslo od 1 do 12 (u dvou kostek tečky sečti). Napiš anglicky měsíc s tímto číslem: 10 = October. Měsíce piš s velkým písmenem!" },
     { id: "seasons", type: "quiz", name: "Kdy to je?", icon: "🍂", gen: "gap", count: 8, opts: ["spring", "summer", "autumn", "winter"],
@@ -4395,7 +4395,7 @@ ENGINES.worm = function (body, act, L, api) {
   const cell = Math.floor(W / COLS); const dpr = window.devicePixelRatio || 1;
   cv.width = cell * COLS * dpr; cv.height = cell * ROWS * dpr; cv.style.height = cell * ROWS + "px"; cv.style.width = cell * COLS + "px";
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
-  let snake, dir, queue, tiles = [], speed = 270, loop = null, flash = 0;
+  let snake, dir, queue, tiles = [], speed = 430, loop = null, flash = 0;
   function reset() { snake = [{ x: 3, y: 6 }, { x: 2, y: 6 }, { x: 1, y: 6 }]; dir = { x: 1, y: 0 }; queue = []; }
   function hud() { target.textContent = idx < seq.length ? "Sněz: " + seq[idx][1] : "Hotovo!"; hearts.textContent = "❤️".repeat(lives) + "🤍".repeat(3 - lives) + "  " + pts; api.progress(idx / seq.length); }
   function free(x, y) { return !snake.some(s => s.x === x && s.y === y) && !tiles.some(t => Math.abs(t.x - x) < 3 && Math.abs(t.y - y) < 2); }
@@ -4422,11 +4422,8 @@ ENGINES.worm = function (body, act, L, api) {
   }
   function tick() {
     if (queue.length) dir = queue.shift();
-    const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-    if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || snake.some(s => s.x === h.x && s.y === h.y)) {
-      if (!lose("Bum! 🧱 Pozor na zeď.")) { reset(); spawn(); }
-      draw(); hud(); return;
-    }
+    // no walls: the worm comes out on the other side (it only loses a life when it eats the wrong word)
+    const h = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
     snake.unshift(h);
     const t = tiles.find(t => t.x === h.x && t.y === h.y);
     if (t) {
@@ -4434,7 +4431,7 @@ ENGINES.worm = function (body, act, L, api) {
         speak(t.w); sfx("eat"); pts += 100; idx++;
         toast("🐛 Mňam! " + t.w, "good", 900);
         if (idx >= seq.length) { draw(); hud(); finish(); return; }
-        speed = Math.max(150, speed - 10); clearInterval(loop); loop = setInterval(tick, speed);
+        speed = Math.max(320, speed - 6); clearInterval(loop); loop = setInterval(tick, speed);
         spawn();
       } else {
         snake.pop();
