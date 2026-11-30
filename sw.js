@@ -1,6 +1,6 @@
 // Service worker: precaches the app so it works fully offline.
 // Bump VERSION whenever index.html or any other file changes, so users get the update.
-const VERSION = "v3";
+const VERSION = "v6";
 const CACHE = "skills-holiday-" + VERSION;
 const ASSETS = [
   "./",
@@ -10,7 +10,10 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
-  "./icons/favicon-32.png"
+  "./icons/favicon-32.png",
+  "./icons/skilly.png",
+  "./extra/spelling-numbers.html",
+  "./extra/logo.png"
 ];
 
 self.addEventListener("install", e => {
