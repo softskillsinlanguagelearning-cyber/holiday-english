@@ -3261,7 +3261,7 @@ function record(lv, act, pts, stars) {
   const old = progress[lv][act];
   const isNew = !old || pts > old.pts;
   progress[lv][act] = { pts: Math.max(pts, old ? old.pts : 0), stars: Math.max(stars, old ? old.stars : 0) };
-  saveProgress();
+  saveProgress(); store.set("skills_holiday_last", lv);
   return isNew && !!old;
 }
 function levelStars(lv) { const L = LEVELS.find(x => x.id === lv); if (!L || !L.activities) return [0, 0]; let s = 0; const acts = L.activities.filter(a => !a.optional); acts.forEach(a => { const b = best(lv, a.id); if (b) s += b.stars; }); return [s, acts.length * 3]; }
@@ -3270,6 +3270,15 @@ function totalPts() { return LEVELS.reduce((s, L) => s + levelPts(L.id), 0); }
 function totalStars() { return LEVELS.reduce((s, L) => s + levelStars(L.id)[0], 0); }
 function levelDone(L) { return L.activities && L.activities.filter(a => !a.optional).every(a => best(L.id, a.id)); }
 function levelStarted(L) { return L.activities && L.activities.some(a => best(L.id, a.id)); }
+// the lesson you are working on: the one you last played in (or the next one, if that one is finished)
+function currentLevelIndex() {
+  const li = LEVELS.findIndex(L => L.id === store.get("skills_holiday_last", null));
+  if (li >= 0) {
+    if (!levelDone(LEVELS[li])) return li;
+    const nx = LEVELS.findIndex((L, i) => i > li && !L.soon && !levelDone(L)); if (nx >= 0) return nx;
+  }
+  return LEVELS.findIndex(L => !L.soon && !levelDone(L));
+}
 
 // ---------- theme ----------
 const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -3473,9 +3482,9 @@ function homeScreen(root) {
   root.appendChild(topbar());
   root.appendChild(el("div", { class: "hero" },
     el("h1", null, "Holiday English"), el("p", null, "Angličtina na dovolenou."), el("div", { class: "motto" }, "💬 Connection over perfection")));
-  // where you are now: the next lesson that isn't finished yet
+  // where you are now: the lesson you are working on (same place as the jumping logo on the map)
   const real = LEVELS.filter(L => !L.soon);
-  const nextL = real.find(L => !levelDone(L));
+  const curI = currentLevelIndex(); const nextL = curI >= 0 ? LEVELS[curI] : null;
   const started = nextL && levelStarted(nextL);
   root.appendChild(el("div", { class: "nowcard" },
     el("div", { class: "nowtxt" },
@@ -3501,7 +3510,7 @@ function homeScreen(root) {
   pl.setAttribute("points", pts); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "var(--line)"); pl.setAttribute("stroke-width", "7");
   pl.setAttribute("stroke-dasharray", "2 14"); pl.setAttribute("stroke-linecap", "round"); pl.setAttribute("vector-effect", "non-scaling-stroke");
   svg.appendChild(pl); map.appendChild(svg);
-  let cur = LEVELS.findIndex(L => !L.soon && !levelDone(L)); if (cur < 0) cur = LEVELS.length - 1;
+  let cur = curI; if (cur < 0) cur = LEVELS.length - 1;
   LEVELS.forEach((L, i) => {
     const [s, m] = levelStars(L.id);
     const cls = "node" + (L.soon ? " soon" : levelDone(L) ? " done" : i === cur ? " current" : "");
@@ -3709,7 +3718,7 @@ function openSettings() {
   let confirmReset = false;
   const resetBtn = el("button", { class: "danger", onclick: () => {
     if (!confirmReset) { confirmReset = true; resetBtn.textContent = "Opravdu? Ťukni ještě jednou pro smazání."; return; }
-    progress = {}; saveProgress(); cardsSRS = {}; saveCards(); ov.remove(); go(homeScreen); toast("Postup smazán. Nová cesta začíná! 🧳");
+    progress = {}; saveProgress(); cardsSRS = {}; saveCards(); store.set("skills_holiday_last", null); ov.remove(); go(homeScreen); toast("Postup smazán. Nová cesta začíná! 🧳");
   } }, "🗑️ Smazat můj postup");
   const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } },
     el("div", { class: "sheet" },
