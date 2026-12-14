@@ -1,15 +1,15 @@
 // Service worker: precaches the app so it works fully offline.
 // Bump VERSION whenever index.html or any other file changes, so users get the update.
-const VERSION = "v8";
+const VERSION = "v9";
 const CACHE = "skills-holiday-" + VERSION;
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png",
+  "./icons/icon-192-v2.png",
+  "./icons/icon-512-v2.png",
+  "./icons/icon-maskable-512-v2.png",
+  "./icons/apple-touch-icon-v2.png",
   "./icons/favicon-32.png",
   "./icons/skilly.png",
   "./extra/spelling-numbers.html",
@@ -23,7 +23,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith("skills-holiday-") && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("skills-holiday-v") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
